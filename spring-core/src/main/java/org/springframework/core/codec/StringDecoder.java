@@ -145,8 +145,9 @@ public final class StringDecoder extends AbstractDataBufferDecoder<String> {
 	private Collection<DataBuffer> processDataBuffer(
 			DataBuffer buffer, DataBufferUtils.Matcher matcher, LimitedDataBufferList chunks) {
 
+		List<DataBuffer> result = null;
+		DataBuffer slice = null;
 		try {
-			List<DataBuffer> result = null;
 			do {
 				int endIndex = matcher.match(buffer);
 				if (endIndex == -1) {
@@ -156,16 +157,18 @@ public final class StringDecoder extends AbstractDataBufferDecoder<String> {
 				}
 				int startIndex = buffer.readPosition();
 				int length = (endIndex - startIndex + 1);
-				DataBuffer slice = buffer.retainedSlice(startIndex, length);
+				slice = buffer.retainedSlice(startIndex, length);
 				result = (result != null ? result : new ArrayList<>());
 				if (chunks.isEmpty()) {
 					if (this.stripDelimiter) {
 						slice.writePosition(slice.writePosition() - matcher.delimiter().length);
 					}
 					result.add(slice);
+					slice = null;
 				}
 				else {
 					chunks.add(slice);
+					slice = null;
 					DataBuffer joined = buffer.factory().join(chunks);
 					if (this.stripDelimiter) {
 						joined.writePosition(joined.writePosition() - matcher.delimiter().length);
@@ -176,10 +179,16 @@ public final class StringDecoder extends AbstractDataBufferDecoder<String> {
 				buffer.readPosition(endIndex + 1);
 			}
 			while (buffer.readableByteCount() > 0);
+			DataBufferUtils.release(buffer);
 			return (result != null ? result : Collections.emptyList());
 		}
-		finally {
-			DataBufferUtils.release(buffer);
+		catch (Throwable ex) {
+			// The source buffer is discarded by doOnDiscard, release only the split ones
+			DataBufferUtils.release(slice);
+			if (result != null) {
+				result.forEach(DataBufferUtils::release);
+			}
+			throw ex;
 		}
 	}
 

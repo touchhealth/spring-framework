@@ -191,6 +191,17 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 		}
 	}
 
+	/**
+	 * Return the two ways {@code boundary} may legally be followed, per RFC-2046:
+	 * {@code CR LF}, for an encapsulation boundary, or {@code --}, for the close delimiter.
+	 */
+	private static byte[][] boundaryVariants(byte[] boundary) {
+		return new byte[][] {
+				MultipartUtils.concat(boundary, CR_LF),
+				MultipartUtils.concat(boundary, TWO_HYPHENS)
+		};
+	}
+
 
 	/**
 	 * Represents the output of {@link #parse(Flux, byte[], int, Charset)}.
@@ -286,8 +297,8 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 
 
 		public PreambleState() {
-			this.firstBoundary = DataBufferUtils.matcher(
-					MultipartUtils.concat(TWO_HYPHENS, MultipartParser.this.boundary));
+			this.firstBoundary = DataBufferUtils.matcher(boundaryVariants(
+					MultipartUtils.concat(TWO_HYPHENS, MultipartParser.this.boundary)));
 		}
 
 		/**
@@ -302,7 +313,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 				if (logger.isTraceEnabled()) {
 					logger.trace("First boundary found @" + endIdx + " in " + buf);
 				}
-				DataBuffer headersBuf = MultipartUtils.sliceFrom(buf, endIdx);
+				DataBuffer headersBuf = MultipartUtils.sliceFrom(buf, endIdx - 2);
 				DataBufferUtils.release(buf);
 
 				changeState(this, new HeadersState(), headersBuf);
@@ -535,7 +546,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 
 		public BodyState() {
 			byte[] delimiter = MultipartUtils.concat(CR_LF, TWO_HYPHENS, MultipartParser.this.boundary);
-			this.boundary = DataBufferUtils.matcher(delimiter);
+			this.boundary = DataBufferUtils.matcher(boundaryVariants(delimiter));
 			this.boundaryLength = delimiter.length;
 		}
 
@@ -554,7 +565,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 				if (logger.isTraceEnabled()) {
 					logger.trace("Boundary found @" + endIdx + " in " + buffer);
 				}
-				int len = endIdx - buffer.readPosition() - this.boundaryLength + 1;
+				int len = endIdx - buffer.readPosition() - this.boundaryLength - 1;
 				if (len > 0) {
 					// whole boundary in buffer.
 					// slice off the body part, and flush
@@ -588,7 +599,7 @@ final class MultipartParser extends BaseSubscriber<DataBuffer> {
 					flush();
 				}
 
-				DataBuffer remainder = MultipartUtils.sliceFrom(buffer, endIdx);
+				DataBuffer remainder = MultipartUtils.sliceFrom(buffer, endIdx - 2);
 				DataBufferUtils.release(buffer);
 
 				changeState(this, new HeadersState(), remainder);

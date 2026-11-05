@@ -158,6 +158,7 @@ public class DefaultUserDestinationResolver implements UserDestinationResolver {
 		Set<String> targetSet = new HashSet<>();
 		for (String sessionId : parseResult.getSessionIds()) {
 			String actualDestination = parseResult.getActualDestination();
+			sessionId = updateSessionId(sessionId);
 			String targetDestination = getTargetDestination(
 					sourceDestination, actualDestination, sessionId, user);
 			if (targetDestination != null) {
@@ -256,6 +257,14 @@ public class DefaultUserDestinationResolver implements UserDestinationResolver {
 
 	protected boolean checkDestination(String destination, String requiredPrefix) {
 		return destination.startsWith(requiredPrefix);
+	}
+
+	private static String updateSessionId(String sessionId) {
+		sessionId = StringUtils.replace(sessionId, "*", "%2A");
+		sessionId = StringUtils.replace(sessionId, "?", "%3F");
+		sessionId = StringUtils.replace(sessionId, "{", "%7B");
+		sessionId = StringUtils.replace(sessionId, "}", "%7D");
+		return sessionId;
 	}
 
 	/**

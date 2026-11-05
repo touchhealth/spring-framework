@@ -24,6 +24,8 @@ import javax.servlet.ServletException;
 
 import org.junit.jupiter.api.Test;
 
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.socket.WebSocketHandler;
@@ -93,6 +95,29 @@ public class WebSocketHttpRequestHandlerTests {
 		verifyNoMoreInteractions(this.handshakeHandler);
 		assertThat(this.response.getHeader("headerName")).isEqualTo("headerValue");
 	}
+
+	@Test
+	public void corsRequestRejected() throws ServletException, IOException {
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.addHeader(HttpHeaders.ORIGIN, "https://domain.example");
+		this.requestHandler.handleRequest(request, this.response);
+
+		assertThat(this.response.getStatus()).isEqualTo(HttpStatus.FORBIDDEN.value());
+	}
+
+	@Test
+	public void corsRequestAllowed() throws ServletException, IOException {
+		String origin = "https://domain.example";
+		MockHttpServletRequest request = new MockHttpServletRequest();
+		request.addHeader(HttpHeaders.ORIGIN, origin);
+		this.requestHandler.setHandshakeInterceptors(
+				Collections.singletonList(new OriginHandshakeInterceptor(Collections.singletonList(origin))));
+		this.requestHandler.handleRequest(request, this.response);
+
+		verify(this.handshakeHandler).doHandshake(any(), any(), any(), any());
+		assertThat(this.response.getStatus()).isEqualTo(HttpStatus.OK.value());
+	}
+
 
 
 	private static class TestInterceptor implements HandshakeInterceptor {

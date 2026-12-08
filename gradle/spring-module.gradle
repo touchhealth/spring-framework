@@ -17,11 +17,6 @@ dependencies {
 	errorprone 'com.google.errorprone:error_prone_core:2.9.0'
 }
 
-pluginManager.withPlugin("kotlin") {
-	apply plugin: "org.jetbrains.dokka"
-	apply from: "${rootDir}/gradle/docs-dokka.gradle"
-}
-
 jmh {
 	duplicateClassesStrategy = DuplicatesStrategy.EXCLUDE
 }
@@ -103,7 +98,6 @@ publishing {
 		mavenJava(MavenPublication) {
 			from components.java
 			artifact sourcesJar
-			artifact javadocJar
 		}
 	}
 }

@@ -1,9 +1,3 @@
-plugins {
-	id "com.gradle.develocity" version "3.19"
-	id "io.spring.ge.conventions" version "0.0.17"
-	id "org.gradle.toolchains.foojay-resolver-convention" version "0.7.0"
-}
-
 include "spring-aop"
 include "spring-aspects"
 include "spring-beans"
@@ -27,29 +21,11 @@ include "spring-web"
 include "spring-webflux"
 include "spring-webmvc"
 include "spring-websocket"
-include "framework-api"
 include "framework-bom"
-include "framework-docs"
 include "framework-platform"
 include "integration-tests"
 
 rootProject.name = "spring"
 rootProject.children.each {project ->
 	project.buildFileName = "${project.name}.gradle"
-}
-
-settings.gradle.projectsLoaded {
-	develocity {
-		buildScan {
-			File buildDir = settings.gradle.rootProject
-					.getLayout().getBuildDirectory().getAsFile().get()
-			buildDir.mkdirs()
-			new File(buildDir, "build-scan-uri.txt").text = "(build scan not generated)"
-			buildScanPublished { scan ->
-				if (buildDir.exists()) {
-					new File(buildDir, "build-scan-uri.txt").text = "${scan.buildScanUri}\n"
-				}
-			}
-		}
-	}
 }

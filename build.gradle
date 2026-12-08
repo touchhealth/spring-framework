@@ -16,6 +16,10 @@ ext {
 
 description = "Spring Framework"
 
+configure(rootProject) {
+	apply plugin: "org.springframework.build.maven-repository-settings"
+}
+
 configure(allprojects) { project ->
 	apply plugin: "org.springframework.build.localdev"
 	group = "org.springframework"
